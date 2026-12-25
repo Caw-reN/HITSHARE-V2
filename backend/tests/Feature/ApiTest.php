@@ -77,4 +77,45 @@ class ApiTest extends TestCase
         // Clean up
         User::where('email', $testEmail)->delete();
     }
+
+    public function test_admin_reset_user_password(): void
+    {
+        $admin = Admin::first();
+        if (!$admin) {
+            $admin = Admin::create([
+                'username' => 'test_admin_' . time(),
+                'password' => Hash::make('password'),
+            ]);
+        }
+
+        $user = User::create([
+            'name'     => 'Reset Target User',
+            'email'    => 'reset_target_' . time() . '@hitshare.test',
+            'phone'    => '081299998888',
+            'password' => 'oldSecretPassword!@#',
+        ]);
+
+        // Create a Sanctum token for the user to verify token deletion
+        $token = $user->createToken('test_token')->plainTextToken;
+        $this->assertCount(1, $user->tokens);
+
+        // Admin call to reset password
+        $response = $this->actingAs($admin, 'admin.auth')
+            ->postJson("/api/admin/users/{$user->id}/reset-password");
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'default_password' => 'password123',
+        ]);
+
+        // Verify password changed and works with password123
+        $user->refresh();
+        $this->assertTrue(Hash::check('password123', $user->password));
+
+        // Verify tokens are deleted
+        $this->assertCount(0, $user->tokens);
+
+        // Clean up
+        $user->delete();
+    }
 }

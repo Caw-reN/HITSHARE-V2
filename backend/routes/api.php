@@ -100,6 +100,7 @@ Route::middleware(['auth:sanctum', 'admin.auth'])->prefix('admin')->group(functi
     Route::put('/users/{id}',                   [AdminUserController::class, 'update']);
     Route::delete('/users/{id}',                [AdminUserController::class, 'destroy']);
     Route::post('/users/{id}/reset-device',     [AdminUserController::class, 'resetDevice']);
+    Route::post('/users/{id}/reset-password',   [AdminUserController::class, 'resetPassword']);
 
     // Websites CRUD
     Route::get('/websites',            [AdminWebsiteController::class, 'index']);

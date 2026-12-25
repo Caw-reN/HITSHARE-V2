@@ -205,6 +205,34 @@ class AdminUserController extends Controller
     }
 
     /**
+     * Reset user password to default ('password123') and revoke active tokens
+     */
+    public function resetPassword($id): JsonResponse
+    {
+        $user = User::find($id);
+        if (!$user) {
+            return response()->json(['error' => 'User tidak ditemukan'], 404);
+        }
+
+        $defaultPassword = 'password123';
+        $user->password = $defaultPassword;
+        $user->save();
+
+        // Revoke all active sessions & Sanctum tokens
+        $user->tokens()->delete();
+
+        return response()->json([
+            'message'          => "Password untuk {$user->email} berhasil direset ke {$defaultPassword}",
+            'default_password' => $defaultPassword,
+            'user'             => [
+                'id'    => $user->id,
+                'name'  => $user->name,
+                'email' => $user->email,
+            ],
+        ]);
+    }
+
+    /**
      * Export users CSV
      */
     public function export(): StreamedResponse

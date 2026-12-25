@@ -37,6 +37,7 @@ import {
   FlaskConical,
   Rocket,
   Key,
+  KeyRound,
   Webhook,
   Info,
   CheckCircle2,
@@ -803,6 +804,30 @@ export default function AdminDashboardPage() {
       loadUsers();
     } catch (err) {
       toast.error(err.response?.data?.error || err.response?.data?.message || 'Gagal reset device');
+    }
+  };
+
+  // Reset user password to default ('password123')
+  const handleResetPassword = async (user) => {
+    if (!user) return;
+    const ok = await showConfirm({
+      title: 'Reset Password Pengguna',
+      message: `Reset password untuk ${user.name || user.email} (${user.email}) ke password default "password123"? Seluruh sesi login aktif user akan dicabut secara otomatis.`,
+      confirmText: 'Reset Password',
+      isDanger: true,
+    });
+    if (!ok) return;
+
+    try {
+      const res = await api.post(`/admin/users/${user.id}/reset-password`);
+      const defPass = res.data?.default_password || 'password123';
+      try {
+        await navigator.clipboard.writeText(defPass);
+      } catch (_) {}
+      toast.success(`Password ${user.email} berhasil direset ke "${defPass}" (tersalin ke clipboard)`);
+      loadUsers();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Gagal reset password user');
     }
   };
 
@@ -2790,6 +2815,13 @@ export default function AdminDashboardPage() {
                             className="p-2 text-neutral-500 hover:text-neutral-900 rounded-xl hover:bg-neutral-100 transition-colors min-h-[36px] min-w-[36px] inline-flex items-center justify-center cursor-pointer"
                           >
                             <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleResetPassword(u)}
+                            title="Reset Password ke Default (password123)"
+                            className="p-2 text-neutral-500 hover:text-amber-600 rounded-xl hover:bg-amber-50 transition-colors min-h-[36px] min-w-[36px] inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <KeyRound className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleResetDevice(u.id)}
@@ -5944,6 +5976,28 @@ export default function AdminDashboardPage() {
                     </button>
                   )}
                 </div>
+              </div>
+
+              {/* Reset Password ke Default Box */}
+              <div className="p-3.5 sm:p-4 bg-amber-50/70 border border-amber-200/80 rounded-2xl flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                    <KeyRound className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-bold text-neutral-900 truncate">Reset Password ke Default</h4>
+                    <p className="text-[11px] text-neutral-500 truncate">
+                      Atur ulang password menjadi: <span className="font-mono font-bold text-amber-900">password123</span>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleResetPassword(editingUser)}
+                  className="px-3.5 py-2 text-xs font-bold text-amber-950 bg-amber-200 hover:bg-amber-300 rounded-xl transition-colors shrink-0 cursor-pointer shadow-2xs"
+                >
+                  Reset Password
+                </button>
               </div>
 
               <div className="flex justify-end gap-2.5 pt-4 border-t border-[#F0F0E8]">
